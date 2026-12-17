@@ -1,0 +1,6 @@
+
+{
+    "retry_seconds": 300,
+    "max_backoff_seconds": 1800,
+    "pending_check_seconds": 60
+}
