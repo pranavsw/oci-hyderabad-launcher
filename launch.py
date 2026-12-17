@@ -10,7 +10,7 @@ REGION = "ap-hyderabad-1"
 SHAPE = "VM.Standard.A1.Flex"
 OCPUS = 2
 MEMORY_GB = 12
-BOOT_VOLUME_GB = 200
+BOOT_VOLUME_GB = 150
 INSTANCE_NAME = "project-server"
 LAUNCHER_TAG = "github-always-free-launcher-v1"
 
