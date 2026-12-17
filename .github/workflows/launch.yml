@@ -1,0 +1,47 @@
+name: Oracle Free Launcher
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Validate only (no VM creation)
+        type: boolean
+        default: true
+  schedule:
+    - cron: '2/5 * * * *'
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: oracle-free-launcher
+  cancel-in-progress: false
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'oci==2.195.0'
+      - name: Attempt launch
+        id: launch
+        env:
+          OCI_USER: ${{ secrets.OCI_USER }}
+          OCI_TENANCY: ${{ secrets.OCI_TENANCY }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+          OCI_SUBNET: ${{ secrets.OCI_SUBNET }}
+          OCI_COMPARTMENT: ${{ secrets.OCI_COMPARTMENT }}
+          SSH_PUBLIC_KEY: ${{ secrets.SSH_PUBLIC_KEY }}
+          CONFIRM_FREE_LIMITS: ${{ vars.CONFIRM_FREE_LIMITS }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: python launch.py
+      - name: Disable after success or unexpected error
+        if: always() && (steps.launch.outputs.result == 'done' || steps.launch.outputs.result == 'fatal' || steps.launch.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable launch.yml --repo "$GITHUB_REPOSITORY"
+      - name: Report fatal error
+        if: steps.launch.outputs.result == 'fatal'
+        run: exit 1
